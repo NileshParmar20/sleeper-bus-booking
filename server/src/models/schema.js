@@ -74,5 +74,10 @@ export const SCHEMA_QUERIES = [
       type ENUM('veg', 'non-veg', 'jain', 'snacks') NOT NULL,
       price DECIMAL(10, 2) NOT NULL,
       available BOOLEAN DEFAULT 1
-  )`
+  )`,
+  `CREATE TABLE IF NOT EXISTS token_blacklist (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    token TEXT NOT NULL,
+    blacklisted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)`
 ];

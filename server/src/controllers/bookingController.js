@@ -1,8 +1,9 @@
 import pool from '../config/db.js';
+import { getAIProbability } from '../utils/aiCaller.js';
 
 export const bookTicket = async (req, res) => {
   const { busId, journeyDate, boardingId, droppingId, passengers } = req.body;
-  const userId = req.user.id; // From our Auth Middleware
+  const userId = req.user.id; 
   const pnr = 'PNR' + Math.random().toString(36).substr(2, 9).toUpperCase();
 
   const connection = await pool.getConnection();
@@ -10,43 +11,129 @@ export const bookTicket = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    let totalAmount = 0;
+    // 1. Get Distances for Dynamic Pricing
+    const [stations] = await connection.query(
+      'SELECT id, distance_from_start FROM stations WHERE id IN (?, ?)',
+      [boardingId, droppingId]
+    );
 
-    // 1. Validate Seats & Calculate Total
-    for (let p of passengers) {
-      const [seat] = await connection.query('SELECT base_price FROM seats WHERE id = ?', [p.seatId]);
-      const [meal] = await connection.query('SELECT price FROM meals WHERE id = ?', [p.mealId]);
-      
-      totalAmount += parseFloat(seat[0].base_price) + (meal[0] ? parseFloat(meal[0].price) : 0);
+    const startStation = stations.find(s => s.id === boardingId);
+    const endStation = stations.find(s => s.id === droppingId);
+    
+    if (!startStation || !endStation) {
+      throw new Error("Invalid boarding or dropping station selected.");
     }
 
-    // 2. Insert into Bookings Table
+    const distance = endStation.distance_from_start - startStation.distance_from_start;
+    const ratePerKm = 2.5; 
+
+    let totalAmount = 0;
+    const processedPassengers = [];
+
+    // 2. Validate Seats & Calculate Dynamic Fare
+    for (let p of passengers) {
+      const [seatRows] = await connection.query('SELECT base_price FROM seats WHERE id = ?', [p.seatId]);
+      const [mealRows] = await connection.query('SELECT price FROM meals WHERE id = ?', [p.mealId]);
+      
+      let individualFare = distance * ratePerKm;
+
+      // Age-based Discount Logic (50% off for kids under 12)
+      if (p.age < 12) {
+        individualFare *= 0.5; 
+      }
+
+      const mealPrice = mealRows[0] ? parseFloat(mealRows[0].price) : 0;
+      const finalFare = individualFare + mealPrice;
+      
+      totalAmount += finalFare;
+      processedPassengers.push({ ...p, calculatedFare: finalFare });
+    }
+
+    // 3. Prepare AI Features for Prediction
+    const jDate = new Date(journeyDate);
+    const daysBefore = Math.max(1, Math.ceil((jDate - new Date()) / (1000 * 60 * 60 * 24)));
+    const dow = jDate.getDay();
+    const isWeekend = (dow === 0 || dow === 6) ? 1 : 0;
+
+    // Calculate real-time availability count
+    const [[{ availCount }]] = await connection.query(
+      `SELECT COUNT(*) as availCount FROM seats 
+       WHERE bus_id = ? AND id NOT IN (
+         SELECT seat_id FROM passengers p 
+         JOIN bookings b ON p.booking_id = b.id 
+         WHERE b.journey_date = ? AND b.status = 'confirmed'
+       )`,
+      [busId, journeyDate]
+    );
+    const ratio = availCount / 40;
+
+    // The 7 features required by predict.py
+    const aiFeatures = [daysBefore, boardingId, droppingId, availCount, dow, isWeekend, ratio];
+    const predictionProb = await getAIProbability(aiFeatures);
+
+    // 4. Insert into Bookings Table
     const [bookingResult] = await connection.query(
-      `INSERT INTO bookings (pnr, user_id, bus_id, journey_date, boarding_station_id, dropping_station_id, total_amount) 
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [pnr, userId, busId, journeyDate, boardingId, droppingId, totalAmount]
+      `INSERT INTO bookings (pnr, user_id, bus_id, journey_date, boarding_station_id, dropping_station_id, total_amount, confirmation_prob) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [pnr, userId, busId, journeyDate, boardingId, droppingId, totalAmount, parseFloat(predictionProb)]
     );
 
     const bookingId = bookingResult.insertId;
 
-    // 3. Insert Passengers & link Meals
-    for (let p of passengers) {
+    // 5. Insert Passengers with calculated fares
+    for (let pp of processedPassengers) {
       await connection.query(
-        `INSERT INTO passengers (booking_id, seat_id, name, age, gender, meal_preference) 
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [bookingId, p.seatId, p.name, p.age, p.gender, p.mealName]
+        `INSERT INTO passengers (booking_id, seat_id, name, age, gender, meal_id, fare) 
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [bookingId, pp.seatId, pp.name, pp.age, pp.gender, pp.mealId, pp.calculatedFare]
       );
     }
 
     await connection.commit();
     
-    // 4. Response with Mock Prediction (Phase 3 will make this dynamic)
     res.status(201).json({
       message: "Booking Successful!",
       pnr,
-      totalAmount,
-      confirmation_prob: "95.00%" // Temporary mock
+      totalAmount: totalAmount.toFixed(2),
+      confirmation_prob: predictionProb 
     });
+
+  } catch (error) {
+    await connection.rollback();
+    res.status(500).json({ error: error.message });
+  } finally {
+    connection.release();
+  }
+};
+
+export const cancelBooking = async (req, res) => {
+  const { pnr } = req.params;
+  const userId = req.user.id; 
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [booking] = await connection.query(
+      'SELECT id, status FROM bookings WHERE pnr = ? AND user_id = ?',
+      [pnr, userId]
+    );
+
+    if (booking.length === 0) {
+      return res.status(404).json({ message: "Booking not found or unauthorized" });
+    }
+
+    if (booking[0].status === 'cancelled') {
+      return res.status(400).json({ message: "Booking is already cancelled" });
+    }
+
+    await connection.query(
+      'UPDATE bookings SET status = "cancelled" WHERE pnr = ?',
+      [pnr]
+    );
+
+    await connection.commit();
+    res.json({ message: "Booking cancelled successfully", pnr });
 
   } catch (error) {
     await connection.rollback();

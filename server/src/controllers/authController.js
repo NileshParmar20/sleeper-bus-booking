@@ -1,19 +1,25 @@
 import pool from '../config/db.js';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
-import axios from 'axios';
+import twilio from 'twilio'; // 1. Import Twilio
+
+// --- Twilio Setup ---
+const twilioClient = twilio(
+  process.env.TWILIO_ACCOUNT_SID, 
+  process.env.TWILIO_AUTH_TOKEN
+);
 
 // --- Transporter Setup ---
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS, // App Password
+    pass: process.env.EMAIL_PASS,
   },
 });
 
 export const sendOTP = async (req, res) => {
-  const { identifier } = req.body; // email or phone
+  const { identifier } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = new Date(Date.now() + 5 * 60000);
 
@@ -37,22 +43,25 @@ export const sendOTP = async (req, res) => {
       await transporter.sendMail(mailOptions);
       console.log(`[AUTH] Email sent to ${identifier}`);
     } else {
-      // 2b. Send via SMS (Example using Fast2SMS/Twilio logic)
-      console.log(`[AUTH] SMS Triggered for ${identifier}: ${otp}`);
+      // 2b. Send via Twilio SMS
+      console.log(`[AUTH] Attempting SMS for ${identifier}`);
       
-      // Uncomment and use your specific SMS API key from .env
-      /*
-      await axios.get(`https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=otp&variables_values=${otp}&numbers=${identifier}`);
-      */
+      await twilioClient.messages.create({
+        body: `Your Bus Booking OTP is: ${otp}. Valid for 5 minutes.`,
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: identifier // Ensure number is in E.164 format (e.g., +919876543210)
+      });
+      
+      console.log(`[AUTH] Twilio SMS sent to ${identifier}`);
     }
 
     res.status(200).json({ 
-        message: `OTP sent successfully to ${isEmail ? 'email' : 'phone'}`,
-        // Removing OTP from response for security, but keeping console log for your testing
+        message: `OTP sent successfully to ${isEmail ? 'email' : 'phone'}`
     });
     console.log(`DEBUG: OTP for ${identifier} is ${otp}`);
 
   } catch (error) {
+    console.error("SMS Error:", error.message);
     res.status(500).json({ error: error.message });
   }
 };
@@ -70,7 +79,6 @@ export const verifyOTP = async (req, res) => {
 
     await pool.query('UPDATE otp_verifications SET is_verified = 1 WHERE id = ?', [rows[0].id]);
 
-    // Auto-Register/Login
     const isEmail = identifier.includes('@');
     let [userRows] = await pool.query(
         isEmail ? 'SELECT * FROM users WHERE email = ?' : 'SELECT * FROM users WHERE phone = ?', 
@@ -87,6 +95,22 @@ export const verifyOTP = async (req, res) => {
 
     const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '1d' });
     res.status(200).json({ token, user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const logout = async (req, res) => {
+  try {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) return res.status(400).json({ message: "No token provided" });
+
+    // Add token to blacklist
+    await pool.query('INSERT INTO token_blacklist (token) VALUES (?)', [token]);
+
+    res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
