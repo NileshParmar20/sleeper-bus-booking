@@ -1,45 +1,29 @@
-import React, { useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthContext } from './context/AuthContext'; // 
-import Login from './pages/Login';
-import Booking from './pages/Booking';
-import Navbar from './components/Navbar';
+import { Home } from './pages/Home';
+import { Login } from './pages/Login'; // Changed to match named export
+import { VerifyOTP } from './pages/VerifyOTP';
+import { AuthContext } from './context/AuthContext';
+import { useContext } from 'react';
 
-// Optional: Component to protect routes that require authentication
 const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useContext(AuthContext); // 
-  
-  if (loading) return <div>Loading...</div>;
-  if (!user) return <Navigate to="/login" />;
-  
-  return children;
+  const { user, loading } = useContext(AuthContext);
+  if (loading) return null;
+  return user ? children : <Navigate to="/login" />;
 };
 
 function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <Routes>
-          {/* Public Route */}
-          <Route path="/login" element={<Login />} />
-          
-          {/* Protected Route - requires login  */}
-          <Route 
-            path="/booking" 
-            element={
-              <ProtectedRoute>
-                <Booking />
-              </ProtectedRoute>
-            } 
-          />
-
-          {/* Default Route */}
-          <Route path="/" element={<Navigate to="/booking" />} />
-        </Routes>
-      </div>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/verify-otp" element={<VerifyOTP />} />
+        <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+        {/* <Route path="/booking/:busId" element={<ProtectedRoute><SeatSelection /></ProtectedRoute>} /> */}
+        {/* <Route path="/summary" element={<ProtectedRoute><BookingSummary /></ProtectedRoute>} /> */}
+        <Route path="/" element={<Navigate to="/home" />} />
+      </Routes>
     </Router>
   );
 }
 
-export default App;
+export default App; // THIS WAS MISSING
