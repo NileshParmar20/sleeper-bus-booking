@@ -1,142 +1,133 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import api from "../api/axios";
-// Updated import to point to the consolidated ui.jsx file
-import { Button, Card, CardContent, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
-import { Bus, ArrowLeft, Loader2 } from "lucide-react";
+import { useSearchParams, useNavigate, useParams } from "react-router-dom";
+import { Bus, ArrowLeft, Info, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-
-// Use the cn utility exported from your ui.jsx
-import { cn } from "../components/ui";
+import { Button, Card, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
 
 export function SeatSelection() {
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { busId } = useParams();
-  const [searchParams] = useSearchParams();
   
-  const [seats, setSeats] = useState([]);
+  const from = searchParams.get("from");
+  const to = searchParams.get("to");
+  const date = searchParams.get("date");
+
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [activeTab, setActiveTab] = useState("lower");
-  const [isLoading, setIsLoading] = useState(true);
+  const [activeDeck, setActiveDeck] = useState("lower");
 
-  const journeyDate = searchParams.get("date");
+  // Mock seat layout based on your backend structure
+  const seatPrice = 1200;
 
-  useEffect(() => {
-    fetchBusLayout();
-  }, [busId, journeyDate]);
-
-  const fetchBusLayout = async () => {
-    try {
-      const { data } = await api.get(`/bus/layout?busId=${busId}&date=${journeyDate}`);
-      setSeats(data);
-    } catch (err) {
-      toast.error("Failed to load bus layout");
-    } finally {
-      setIsLoading(false);
+  const toggleSeat = (seatId) => {
+    if (selectedSeats.includes(seatId)) {
+      setSelectedSeats(selectedSeats.filter(s => s !== seatId));
+    } else {
+      if (selectedSeats.length >= 6) {
+        toast.error("You can select up to 6 seats");
+        return;
+      }
+      setSelectedSeats([...selectedSeats, seatId]);
     }
   };
 
-  const handleSeatClick = (seat) => {
-    if (!seat.isAvailable) return;
-    
-    setSelectedSeats(prev => 
-      prev.find(s => s.id === seat.id) 
-        ? prev.filter(s => s.id !== seat.id) 
-        : [...prev, seat]
-    );
+  const handleProceed = () => {
+    if (selectedSeats.length === 0) {
+      toast.error("Please select at least one seat");
+      return;
+    }
+    navigate("/summary", { 
+      state: { seats: selectedSeats, total: selectedSeats.length * seatPrice, from, to, date } 
+    });
   };
 
-  if (isLoading) return (
-    <div className="flex h-screen items-center justify-center bg-background">
-      <Loader2 className="animate-spin text-primary w-8 h-8" />
-    </div>
-  );
-
-  const lowerDeck = seats.filter(s => s.deck === 'Lower');
-  const upperDeck = seats.filter(s => s.deck === 'Upper');
-
   return (
-    <div className="min-h-screen bg-background pb-24 font-sans text-foreground">
-      <header className="bg-card border-b p-4 flex items-center gap-4 sticky top-0 z-50 shadow-sm">
-        <button onClick={() => navigate(-1)} className="hover:text-primary transition-colors">
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <div>
-          <h1 className="font-bold text-lg">Select Seats</h1>
-          <p className="text-xs text-muted-foreground">
-            {searchParams.get("from")} to {searchParams.get("to")} • {journeyDate}
-          </p>
+    <div className="min-h-screen bg-[#F7F9FC] pb-32">
+      {/* Header Info */}
+      <div className="bg-red-600 text-white p-6 shadow-md">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <button onClick={() => navigate(-1)} className="flex items-center gap-2 font-bold">
+            <ArrowLeft className="w-5 h-5" /> Back
+          </button>
+          <div className="text-center">
+            <h2 className="text-xl font-bold">{from} to {to}</h2>
+            <p className="text-sm text-red-100">{date}</p>
+          </div>
+          <div className="w-10"></div> {/* Spacer */}
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-md mx-auto p-4 mt-4">
-        <div className="flex bg-muted rounded-lg p-1 mb-6">
-          <button 
-            className={cn(
-              "flex-1 py-2 rounded-md font-medium transition-all text-sm",
-              activeTab === 'lower' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'
-            )}
-            onClick={() => setActiveTab('lower')}
-          >Lower Deck</button>
-          <button 
-            className={cn(
-              "flex-1 py-2 rounded-md font-medium transition-all text-sm",
-              activeTab === 'upper' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'
-            )}
-            onClick={() => setActiveTab('upper')}
-          >Upper Deck</button>
-        </div>
+      <div className="max-w-5xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Seat Map Section */}
+        <Card className="lg:col-span-2 p-6 border-none shadow-sm bg-white">
+          <div className="flex justify-between items-center mb-8">
+            <Tabs defaultValue="lower" onValueChange={setActiveDeck} className="w-full max-w-[400px]">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="lower">Lower Deck</TabsTrigger>
+                <TabsTrigger value="upper">Upper Deck</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
 
-        <Card className="border border-border shadow-card overflow-hidden">
-          <CardContent className="p-6">
-            <div className="flex justify-end mb-8 opacity-20">
-              <div className="w-10 h-10 border-2 border-foreground rounded-sm flex items-center justify-center">
-                <div className="w-6 h-1 bg-foreground rotate-45" />
-              </div>
+          {/* Bus Layout Container */}
+          <div className="border-4 border-gray-100 rounded-3xl p-8 max-w-[300px] mx-auto relative">
+            <div className="absolute top-4 right-4 text-gray-300">
+              <Bus className="w-8 h-8 rotate-90" />
             </div>
-
-            <div className="grid grid-cols-3 gap-6">
-              {(activeTab === 'lower' ? lowerDeck : upperDeck).map((seat) => (
-                <button
-                  key={seat.id}
-                  disabled={!seat.isAvailable}
-                  onClick={() => handleSeatClick(seat)}
-                  className={cn(
-                    "relative h-16 border rounded-lg transition-all flex items-center justify-center font-bold text-xs",
-                    !seat.isAvailable ? "bg-muted border-border text-muted-foreground cursor-not-allowed" : 
-                    selectedSeats.find(s => s.id === seat.id) ? "bg-primary border-primary text-primary-foreground shadow-lg" : "bg-card border-border hover:border-primary text-foreground"
-                  )}
-                >
-                  {seat.seat_number}
-                </button>
-              ))}
+            
+            {/* Grid for Seats (Example 2x5 layout) */}
+            <div className="grid grid-cols-2 gap-6 mt-12">
+              {[...Array(10)].map((_, i) => {
+                const seatId = `${activeDeck === 'lower' ? 'L' : 'U'}${i + 1}`;
+                const isSelected = selectedSeats.includes(seatId);
+                return (
+                  <button
+                    key={seatId}
+                    onClick={() => toggleSeat(seatId)}
+                    className={`h-20 w-full rounded-md border-2 transition-all flex items-center justify-center font-bold text-sm
+                      ${isSelected 
+                        ? "bg-red-600 border-red-600 text-white shadow-lg" 
+                        : "bg-white border-gray-200 text-gray-400 hover:border-red-400"}`}
+                  >
+                    {seatId}
+                  </button>
+                );
+              })}
             </div>
-          </CardContent>
+          </div>
+
+          {/* Legend */}
+          <div className="mt-12 flex justify-center gap-8 text-xs font-bold text-gray-400 uppercase tracking-widest">
+            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-white border-2 border-gray-200 rounded"></div> Available</div>
+            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-red-600 rounded shadow-sm"></div> Selected</div>
+            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-gray-200 rounded"></div> Occupied</div>
+          </div>
         </Card>
-      </main>
 
-      {selectedSeats.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-card border-t p-4 shadow-2xl z-50">
-          <div className="max-w-md mx-auto flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground">{selectedSeats.length} Seats Selected</p>
-              <div className="flex gap-1 mt-1">
-                {selectedSeats.map(s => (
-                  <Badge key={s.id} variant="secondary" className="text-[10px]">{s.seat_number}</Badge>
-                ))}
+        {/* Price Summary Card */}
+        <div className="space-y-6">
+          <Card className="p-6 border-none shadow-sm bg-white">
+            <h3 className="font-bold text-lg mb-4 text-gray-900">Fare Details</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between text-gray-500">
+                <span>Base Fare</span>
+                <span className="font-bold text-gray-900">₹{seatPrice} x {selectedSeats.length}</span>
+              </div>
+              <div className="border-t pt-3 flex justify-between text-xl font-extrabold text-red-600">
+                <span>Total Amount</span>
+                <span>₹{selectedSeats.length * seatPrice}</span>
               </div>
             </div>
             <Button 
-              className="px-8 h-12 font-bold"
-              onClick={() => navigate('/summary', { 
-                state: { selectedSeats, busId, from: searchParams.get("from"), to: searchParams.get("to"), date: journeyDate } 
-              })}
+              className="w-full mt-8 bg-red-600 hover:bg-red-700 text-white h-14 font-bold text-lg rounded-xl"
+              onClick={handleProceed}
             >
-              Confirm Seats
+              Confirm Selection
             </Button>
-          </div>
+          </Card>
         </div>
-      )}
+      </div>
     </div>
   );
 }

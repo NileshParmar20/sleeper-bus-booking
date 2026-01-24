@@ -1,144 +1,172 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import api from "../api/axios";
-import { ArrowLeft, User, Sparkles, Loader2 } from "lucide-react";
+import { User, Utensils, CreditCard, ArrowLeft, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-// Point directly to the ui.jsx file in your components folder
-import { Button, Card, CardContent, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
+import api from "../api/axios"; // Uses your existing axios instance
+import { Button, Card } from "../components/ui";
+
 export function BookingSummary() {
-  const { state } = useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
-  const { selectedSeats, busId, from, to, date } = state || {};
+  const { seats, total, from, to, date } = location.state || { seats: [] };
 
   const [passengers, setPassengers] = useState(
-    selectedSeats?.map(seat => ({ 
-      seatId: seat.id, 
-      seatNumber: seat.seat_number,
-      name: "", 
-      age: "", 
-      gender: "M" 
-    })) || []
+    seats.map(seat => ({ seatNumber: seat, name: "", age: "", gender: "Male" }))
   );
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [meals, setMeals] = useState([]);
+  const [selectedMeals, setSelectedMeals] = useState({}); // { seatNumber: mealId }
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const calculateTotal = () => {
-    return passengers.reduce((total, p) => {
-      const seat = selectedSeats.find(s => s.id === p.seatId);
-      const basePrice = seat?.base_price || 0;
-      // Backend logic: 50% discount for children under 12
-      return total + (p.age && parseInt(p.age) < 12 ? basePrice * 0.5 : basePrice);
-    }, 0);
+  // Fetch meals from your backend (mealController.js)
+  useEffect(() => {
+    const fetchMeals = async () => {
+      try {
+        const res = await api.get("/meals");
+        setMeals(res.data);
+      } catch (err) {
+        console.error("Failed to fetch meals");
+      }
+    };
+    fetchMeals();
+  }, []);
+
+  const handlePassengerChange = (index, field, value) => {
+    const updated = [...passengers];
+    updated[index][field] = value;
+    setPassengers(updated);
   };
 
-  const handleConfirm = async () => {
+  const handleConfirmBooking = async () => {
+    // Validation
     if (passengers.some(p => !p.name || !p.age)) {
       toast.error("Please fill all passenger details");
       return;
     }
 
-    setIsProcessing(true);
+    setIsSubmitting(true);
     try {
-      const response = await api.post("/bus/book", {
-        busId,
-        journeyDate: date,
-        boardingId: 1, 
-        droppingId: 4, 
-        passengers: passengers.map(p => ({
-          seatId: p.seatId,
-          name: p.name,
-          age: parseInt(p.age),
+      // Logic aligns with your bookingController.js
+      const bookingData = {
+        busId: 1, 
+        date,
+        seats: passengers.map(p => ({
+          seatNumber: p.seatNumber,
+          passengerName: p.name,
+          age: p.age,
           gender: p.gender,
-          mealId: 1 
-        }))
-      });
+          mealId: selectedMeals[p.seatNumber] || null
+        })),
+        totalAmount: total
+      };
 
-      toast.success(`Booked! PNR: ${response.data.pnr}`);
+      await api.post("/bookings", bookingData);
+      toast.success("Booking confirmed!");
       navigate("/home");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Booking failed");
+      toast.error(err.response?.data?.error || "Booking failed");
     } finally {
-      setIsProcessing(false);
+      setIsSubmitting(false);
     }
   };
 
+  if (seats.length === 0) return <div className="p-10 text-center">No seats selected.</div>;
+
   return (
-    <div className="min-h-screen bg-background font-sans pb-10">
-      <header className="bg-card border-b p-4 flex items-center gap-4 sticky top-0 z-50">
-        <button onClick={() => navigate(-1)} className="hover:text-primary">
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <h1 className="font-bold text-lg text-foreground">Passenger Details</h1>
-      </header>
+    <div className="min-h-screen bg-[#F7F9FC] pb-20">
+      <div className="bg-red-600 text-white p-6 shadow-md mb-8">
+        <div className="max-w-5xl mx-auto flex items-center gap-4">
+          <button onClick={() => navigate(-1)}><ArrowLeft /></button>
+          <h1 className="text-xl font-bold">Passenger & Meal Details</h1>
+        </div>
+      </div>
 
-      <main className="max-w-2xl mx-auto p-4 space-y-4">
-        {passengers.map((p, idx) => (
-          <Card key={idx} className="border-none shadow-card overflow-hidden">
-            <CardHeader className="bg-muted py-3 flex flex-row justify-between items-center">
-              <CardTitle className="text-sm font-bold text-muted-foreground uppercase">Passenger {idx + 1}</CardTitle>
-              <div className="bg-card px-2 py-1 rounded-md border text-xs font-bold">Seat {p.seatNumber}</div>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <Input
+      <div className="max-w-5xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          {passengers.map((p, i) => (
+            <Card key={p.seatNumber} className="p-6 border-none shadow-sm bg-white">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-red-600">Seat {p.seatNumber}</h3>
+                <Badge variant="outline">Passenger {i + 1}</Badge>
+              </div>
+
+              {/* Passenger Info */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <input
                   placeholder="Full Name"
+                  className="border-b-2 py-2 outline-none focus:border-red-600"
                   value={p.name}
-                  onChange={(e) => {
-                    const newP = [...passengers];
-                    newP[idx].name = e.target.value;
-                    setPassengers(newP);
-                  }}
+                  onChange={(e) => handlePassengerChange(i, "name", e.target.value)}
                 />
+                <input
+                  type="number"
+                  placeholder="Age"
+                  className="border-b-2 py-2 outline-none focus:border-red-600"
+                  value={p.age}
+                  onChange={(e) => handlePassengerChange(i, "age", e.target.value)}
+                />
+                <select 
+                  className="border-b-2 py-2 outline-none"
+                  value={p.gender}
+                  onChange={(e) => handlePassengerChange(i, "gender", e.target.value)}
+                >
+                  <option>Male</option>
+                  <option>Female</option>
+                </select>
               </div>
-              <div className="flex gap-4">
-                <div className="w-1/2 space-y-2">
-                  <Label>Age</Label>
-                  <Input
-                    placeholder="Age"
-                    type="number"
-                    value={p.age}
-                    onChange={(e) => {
-                      const newP = [...passengers];
-                      newP[idx].age = e.target.value;
-                      setPassengers(newP);
-                    }}
-                  />
-                </div>
-                <div className="w-1/2 space-y-2">
-                  <Label>Gender</Label>
-                  <select 
-                    className="w-full h-11 px-3 border rounded-lg bg-background text-sm focus:ring-2 focus:ring-primary outline-none"
-                    value={p.gender}
-                    onChange={(e) => {
-                      const newP = [...passengers];
-                      newP[idx].gender = e.target.value;
-                      setPassengers(newP);
-                    }}
-                  >
-                    <option value="M">Male</option>
-                    <option value="F">Female</option>
-                  </select>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
 
-        <div className="bg-secondary/10 border border-secondary/20 p-4 rounded-xl flex gap-3">
-          <Sparkles className="w-5 h-5 text-secondary shrink-0" />
-          <p className="text-xs text-secondary-foreground font-medium">
-            Our AI is predicting a high confirmation probability for your selected seats.
-          </p>
+              {/* Meal Selection (Matches mealController.js) */}
+              <div className="space-y-3">
+                <label className="text-xs font-bold text-gray-400 uppercase flex items-center gap-2">
+                  <Utensils className="w-3 h-3" /> Select Meal (Optional)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {meals.map(meal => (
+                    <button
+                      key={meal.id}
+                      onClick={() => setSelectedMeals({...selectedMeals, [p.seatNumber]: meal.id})}
+                      className={`px-3 py-2 rounded-full text-xs font-medium border transition-all ${
+                        selectedMeals[p.seatNumber] === meal.id 
+                        ? "bg-red-600 border-red-600 text-white" 
+                        : "bg-gray-50 border-gray-200 text-gray-600"
+                      }`}
+                    >
+                      {meal.name} (+₹{meal.price})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          ))}
         </div>
 
-        <Button
-          onClick={handleConfirm}
-          disabled={isProcessing}
-          className="w-full h-14 text-lg font-bold"
-        >
-          {isProcessing ? <Loader2 className="animate-spin" /> : `PAY ₹${calculateTotal()}`}
-        </Button>
-      </main>
+        {/* Final Payment Summary */}
+        <div className="space-y-6">
+          <Card className="p-6 border-none shadow-lg bg-white sticky top-24">
+            <h3 className="font-bold text-lg mb-4">Fare Summary</h3>
+            <div className="space-y-2 text-sm border-b pb-4 mb-4">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Tickets ({seats.length})</span>
+                <span>₹{total}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Route</span>
+                <span className="text-right">{from} → {to}</span>
+              </div>
+            </div>
+            <div className="flex justify-between text-xl font-black text-red-600 mb-6">
+              <span>Total</span>
+              <span>₹{total}</span>
+            </div>
+            <Button 
+              className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-bold"
+              onClick={handleConfirmBooking}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Processing..." : "PAY & CONFIRM"}
+            </Button>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

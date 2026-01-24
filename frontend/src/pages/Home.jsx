@@ -80,7 +80,7 @@ export function Home() {
             </div>
 
             {/* Swap Button (centered between fields) */}
-            <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center justify-center" style={{top:"31%"}} >
+            <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center justify-center" style={{top:"41%"}} >
               <button
                 onClick={swapRoute}
                 className="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors z-10"
