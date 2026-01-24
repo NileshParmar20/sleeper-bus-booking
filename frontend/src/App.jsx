@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Home } from './pages/Home';
-import { Login } from './pages/Login'; // Changed to match named export
+import { Login } from './pages/Login';
 import { VerifyOTP } from './pages/VerifyOTP';
+import { SeatSelection } from './pages/SeatSelection';
+import { BookingSummary } from './pages/BookingSummary';
 import { AuthContext } from './context/AuthContext';
 import { useContext } from 'react';
 
@@ -18,12 +20,12 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        {/* <Route path="/booking/:busId" element={<ProtectedRoute><SeatSelection /></ProtectedRoute>} /> */}
-        {/* <Route path="/summary" element={<ProtectedRoute><BookingSummary /></ProtectedRoute>} /> */}
+        <Route path="/booking/:busId" element={<ProtectedRoute><SeatSelection /></ProtectedRoute>} />
+        <Route path="/summary" element={<ProtectedRoute><BookingSummary /></ProtectedRoute>} />
         <Route path="/" element={<Navigate to="/home" />} />
       </Routes>
     </Router>
   );
 }
 
-export default App; // THIS WAS MISSING
+export default App;

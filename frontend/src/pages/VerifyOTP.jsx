@@ -20,22 +20,23 @@ export function VerifyOTP() {
     return () => clearInterval(timer);
   }, [contact, navigate]);
 
-  const handleVerify = async (e) => {
-    e.preventDefault();
-    if (otp.length !== 6) return;
-
-    setIsLoading(true);
-    try {
-      // login function handles api.post('/auth/verify-otp') and JWT storage 
-      await login(contact, otp);
-      localStorage.removeItem('temp_identifier');
-      navigate("/home");
-    } catch (err) {
-      alert("Invalid or Expired OTP");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+ const handleVerify = async (e) => {
+  e.preventDefault();
+  setIsLoading(true);
+  try {
+    // login function from AuthContext
+    await login(contact, otp); 
+    
+    // REDIRECT TO HOME HERE
+    navigate("/home"); 
+    
+    toast.success("Login Successful!");
+  } catch (err) {
+    toast.error("Invalid OTP");
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-red-50 to-gray-100 font-sans">
