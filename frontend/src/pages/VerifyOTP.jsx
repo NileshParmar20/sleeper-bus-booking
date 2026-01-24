@@ -20,16 +20,12 @@ export function VerifyOTP() {
     return () => clearInterval(timer);
   }, [contact, navigate]);
 
- const handleVerify = async (e) => {
+const handleVerify = async (e) => {
   e.preventDefault();
   setIsLoading(true);
   try {
-    // login function from AuthContext
-    await login(contact, otp); 
-    
-    // REDIRECT TO HOME HERE
-    navigate("/home"); 
-    
+    await login(contact, otp); // Call AuthContext login
+    navigate("/home");         // Explicitly redirect to home
     toast.success("Login Successful!");
   } catch (err) {
     toast.error("Invalid OTP");

@@ -1,21 +1,27 @@
+/* src/index.css */
 @import "tailwindcss";
 
 :root {
-  --background: #F7F9FC;       /* Light Calm Grey */
+  --background: #F7F9FC;       /* Calm Background */
   --foreground: #1E293B;       /* Deep Indigo Text */
-  --primary: #1E293B;          /* Deep Indigo Brand */
+  
+  --primary: #1E293B;          /* Deep Indigo (Brand) */
   --primary-foreground: #FFFFFF;
-  --secondary: #2DD4BF;        /* Soft Teal */
+  
+  --secondary: #2DD4BF;        /* Soft Teal (Success) */
   --secondary-foreground: #FFFFFF;
+  
+  --accent: #F59E0B;           /* Amber (Highlights) */
   --muted: #F1F5F9;
   --muted-foreground: #6B7280;
+  
   --border: #E5E7EB;
   --input: #E5E7EB;
-  --radius: 10px;              /* Fixed 10px radius */
+  --radius: 10px;              /* 10px Border Radius */
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', sans-serif; /* Matching Figma Typography */
 }

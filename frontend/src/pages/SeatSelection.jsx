@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 // Updated import to point to the consolidated ui.jsx file
-import { Button, Card, CardContent, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui.jsx";
+import { Button, Card, CardContent, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
 import { Bus, ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 

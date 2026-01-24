@@ -9,20 +9,32 @@ import { useContext } from 'react';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
-  if (loading) return null;
-  return user ? children : <Navigate to="/login" />;
+  
+  if (loading) return null; // Wait for auth state to initialize
+  
+  // If no user exists, force redirect to /login
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return children;
 };
 
 function App() {
   return (
     <Router>
       <Routes>
+        {/* Public Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
+
+        {/* Protected Routes */}
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/booking/:busId" element={<ProtectedRoute><SeatSelection /></ProtectedRoute>} />
         <Route path="/summary" element={<ProtectedRoute><BookingSummary /></ProtectedRoute>} />
-        <Route path="/" element={<Navigate to="/home" />} />
+
+        {/* Default Landing Logic */}
+        <Route path="/" element={<Navigate to="/home" replace />} />
       </Routes>
     </Router>
   );

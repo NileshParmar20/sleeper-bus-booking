@@ -4,7 +4,7 @@ import api from "../api/axios";
 import { ArrowLeft, User, Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 // Point directly to the ui.jsx file in your components folder
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "../components/ui.jsx";
+import { Button, Card, CardContent, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
 export function BookingSummary() {
   const { state } = useLocation();
   const navigate = useNavigate();
