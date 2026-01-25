@@ -6,10 +6,8 @@ import { AuthProvider } from './context/AuthContext'; // Import the context prov
 import { Toaster } from 'sonner';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <AuthProvider> 
+  <AuthProvider> 
       <App />
       <Toaster position="top-right" richColors />
     </AuthProvider>
-  </React.StrictMode>
 );

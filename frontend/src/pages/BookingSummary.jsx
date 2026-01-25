@@ -114,9 +114,9 @@ export function BookingSummary() {
         }))
       };
 
-      await api.post("/bus/book", bookingPayload);
+      await api.post("/bookings/book", bookingPayload);
       toast.success("Booking Successful!");
-      navigate("/bookings");
+      navigate("/my-bookings");
     } catch (error) {
       if (error.response?.status !== 401 && error.response?.status !== 403) {
         const errorMessage = error.response?.data?.error || 

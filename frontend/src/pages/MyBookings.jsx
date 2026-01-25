@@ -27,7 +27,7 @@ export function MyBookings() {
   useEffect(() => {
     const fetchBookings = async () => {
       try {
-        const response = await api.get("/bus/my-bookings");
+        const response = await api.get("/bookings/my-bookings");
         setBookings(response.data);
       } catch (error) {
         console.error("Fetch error:", error);
@@ -52,7 +52,7 @@ export function MyBookings() {
   const handleCancelBooking = async (pnr) => {
     setCancelling(true);
     try {
-      await api.post(`/bus/cancel/${pnr}`);
+      await api.post(`/bookings/cancel/:pnr${pnr}`);
       
       // Update local state to reflect cancellation
       setBookings(bookings.map(booking => 
