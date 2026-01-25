@@ -92,7 +92,7 @@ The goal of this assignment is to demonstrate:
 ## 🎨 UI/UX Design
 
 📎 **Figma Prototype Link:**  
-👉 *(Add public Figma link here)*
+👉 https://www.figma.com/make/EHL5M9G7kTbwQZvPV0Z86P/Sleeper-Bus-Booking-UI-Design?t=1RbQyEEyBe1h3OVd-1
 
 The UI flow was designed before implementation to ensure clarity, simplicity, and usability.
 
