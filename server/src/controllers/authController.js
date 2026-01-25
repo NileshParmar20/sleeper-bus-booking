@@ -1,6 +1,6 @@
 import pool from '../config/db.js';
 import jwt from 'jsonwebtoken';
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend'; //
 import twilio from 'twilio';
 
 // --- Twilio Setup ---
@@ -9,22 +9,14 @@ const twilioClient = twilio(
   process.env.TWILIO_AUTH_TOKEN
 );
 
-// --- Transporter Setup ---
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true, // Use SSL
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+// --- Resend Setup  ---
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export const sendOTP = async (req, res) => {
   const { identifier } = req.body;
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 5 * 60000);
+  const expiresAt = new Date(Date.now() + 5 * 60000); // Valid for 5 minutes
 
   try {
     // 1. Save to DB
@@ -36,15 +28,21 @@ export const sendOTP = async (req, res) => {
     const isEmail = identifier.includes('@');
 
     if (isEmail) {
-      // 2a. Send via Nodemailer
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
+      // 2a. Send via Resend (HTTP-based, not blocked by Render)
+      await resend.emails.send({
+        from: 'BusBooking <onboarding@resend.dev>', // Use your verified domain once ready
         to: identifier,
         subject: 'Your Bus Booking OTP',
-        text: `Welcome! Your OTP for RedBus Clone is: ${otp}. Valid for 5 minutes.`,
-      };
-      await transporter.sendMail(mailOptions);
-      console.log(`[AUTH] Email sent to ${identifier}`);
+        html: `
+          <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #dc2626;">Verification Code</h2>
+            <p>Welcome! Your OTP for Sleeper Bus Booking is:</p>
+            <h1 style="letter-spacing: 5px; color: #111827;">${otp}</h1>
+            <p style="color: #6b7280; font-size: 14px;">This code is valid for 5 minutes.</p>
+          </div>
+        `
+      });
+      console.log(`[AUTH] Resend Email sent to ${identifier}`);
     } else {
       // 2b. Send via Twilio SMS
       console.log(`[AUTH] Attempting SMS for ${identifier}`);
@@ -52,7 +50,7 @@ export const sendOTP = async (req, res) => {
       await twilioClient.messages.create({
         body: `Your Bus Booking OTP is: ${otp}. Valid for 5 minutes.`,
         from: process.env.TWILIO_PHONE_NUMBER,
-        to: identifier // Ensure number is in E.164 format (e.g., +919876543210)
+        to: identifier 
       });
       
       console.log(`[AUTH] Twilio SMS sent to ${identifier}`);
@@ -64,11 +62,10 @@ export const sendOTP = async (req, res) => {
     console.log(`DEBUG: OTP for ${identifier} is ${otp}`);
 
   } catch (error) {
-    console.error("SMS Error:", error.message);
+    console.error("Auth Error:", error.message);
     res.status(500).json({ error: error.message });
   }
 };
-
 
 export const verifyOTP = async (req, res) => {
   const { identifier, otp } = req.body;
@@ -105,7 +102,7 @@ export const verifyOTP = async (req, res) => {
         id: user.id,
         email: user.email || null,
         phone: user.phone || null,
-        name: user.name || (isEmail ? user.email.split('@')[0] : user.phone)
+        name: user.name || (isEmail ? identifier.split('@')[0] : identifier)
       }
     });
   } catch (error) {

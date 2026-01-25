@@ -271,7 +271,7 @@ export function MyBookings() {
               <Button
                 onClick={() => setShowCancelDialog(false)}
                 disabled={cancelling}
-                className="flex-1 bg-gray-100 text-gray-700 hover:bg-gray-200 py-3 rounded-lg font-medium disabled:opacity-50"
+                className="flex-1 bg-red-600 text-white hover:bg-red-700  py-3 rounded-lg font-medium disabled:opacity-50"
               >
                 Keep Booking
               </Button>

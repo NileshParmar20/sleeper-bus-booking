@@ -28,9 +28,7 @@ export function SeatSelection() {
         const response = await api.get(`/bus/layout`, {
           params: { date, busId }
         });
-        
-        console.log('📊 Seat layout response:', response.data);
-        
+                
         // Handle both response formats
         if (response.data.seats) {
           // New format: { bus: {...}, seats: [...] }
