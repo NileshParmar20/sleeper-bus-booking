@@ -20,8 +20,8 @@ app.use(cors({
 app.use(express.json());
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/bus', busRoutes);
+app.use('/auth', authRoutes);
+app.use('/bus', busRoutes);
 
 // Health Check
 app.get('/test-connection', (req, res) => {
