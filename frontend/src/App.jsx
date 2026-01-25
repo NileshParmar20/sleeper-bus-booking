@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { Navbar } from "./components/Navbar";
 import { Home } from "./pages/Home";
@@ -12,8 +12,7 @@ import { Settings } from "./pages/Settings";
 import { Toaster } from "sonner";
 import { useContext } from "react";
 
-// Protected Route wrapper
-function ProtectedRoute({ children }) {
+function ProtectedRoute() {
   const { user, loading } = useContext(AuthContext);
   
   if (loading) {
@@ -28,10 +27,9 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
   
-  return children;
+  return <Outlet />;
 }
 
-// Public Route (redirect to home if already logged in)
 function PublicRoute({ children }) {
   const { user, loading } = useContext(AuthContext);
   
@@ -55,13 +53,14 @@ function AppRoutes() {
 
   return (
     <>
+      {/* Navbar only shows when a user is logged in */}
       {user && <Navbar />}
       <Routes>
-        {/* Public Access */}
+        {/* Public Routes */}
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/verify-otp" element={<PublicRoute><VerifyOTP /></PublicRoute>} />
         
-        {/* Protected Access */}
+        {/* Protected Routes Group */}
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
           <Route path="/booking/:busId" element={<SeatSelection />} />
@@ -71,10 +70,9 @@ function AppRoutes() {
           <Route path="/settings" element={<Settings />} />
         </Route>
         
-        {/* Redirects */}
+        {/* Redirects and Fallbacks */}
         <Route path="/bookings" element={<Navigate to="/my-bookings" replace />} />
         <Route path="/" element={<Navigate to={user ? "/home" : "/login"} replace />} />
-        {/* Catch-all 404 redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
@@ -86,7 +84,7 @@ function App() {
     <AuthProvider>
       <Router>
         <AppRoutes />
-        <Toaster position="top-center" richColors />
+        <Toaster position="top-center" richColors closeButton duration={3000} />
       </Router>
     </AuthProvider>
   );
