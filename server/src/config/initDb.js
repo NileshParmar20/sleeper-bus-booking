@@ -10,11 +10,17 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const initDb = async () => {
+
   const connection = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-  });
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 14426,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  ssl: {
+    rejectUnauthorized: false // Required for Aiven
+  }
+});
+  
 
   try {
     console.log("🛠️  Resetting System for Single-Bus Architecture...");
