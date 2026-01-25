@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { ArrowLeft, Bus, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function VerifyOTP() {
   const navigate = useNavigate();
@@ -24,11 +25,29 @@ const handleVerify = async (e) => {
   e.preventDefault();
   setIsLoading(true);
   try {
-    await login(contact, otp); // Call AuthContext login
-    navigate("/home");         // Explicitly redirect to home
+    // Call the backend API to verify OTP
+    const response = await fetch('http://localhost:5000/api/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: contact, otp })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Invalid OTP');
+    }
+
+    // data contains { token, user } from backend
+    login(data.user, data.token); // Pass user object and JWT token
+    
+    // Clean up temporary storage
+    localStorage.removeItem('temp_identifier');
+    
+    navigate("/home");
     toast.success("Login Successful!");
   } catch (err) {
-    toast.error("Invalid OTP");
+    toast.error(err.message || "Invalid OTP");
   } finally {
     setIsLoading(false);
   }

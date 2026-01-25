@@ -29,6 +29,8 @@ export const Login = () => {
       const formattedId = formatIdentifier(identifier);
       // Backend call to authController.sendOTP
       await api.post('/auth/send-otp', { identifier: formattedId });
+      // Store for next step
+      localStorage.setItem('temp_identifier', formattedId);
       setStep(2);
     } catch (err) {
       alert(err.response?.data?.error || "Failed to send OTP");
@@ -42,8 +44,21 @@ export const Login = () => {
     setIsLoading(true);
     try {
       const formattedId = formatIdentifier(identifier);
-      // login function from AuthContext.jsx
-      await login(formattedId, otp); 
+      
+      // Call backend API to verify OTP and get JWT token
+      const response = await api.post('/auth/verify-otp', { 
+        identifier: formattedId, 
+        otp 
+      });
+      
+      const { token, user } = response.data;
+      
+      // Store token and user in AuthContext
+      login(user, token);
+      
+      // Clean up temporary storage
+      localStorage.removeItem('temp_identifier');
+      
       navigate('/home');
     } catch (err) {
       alert(err.response?.data?.message || "Invalid OTP");

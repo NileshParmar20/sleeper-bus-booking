@@ -11,11 +11,16 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     const token = localStorage.getItem('token');
+    
     if (storedUser && token) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
       } catch (e) {
         console.error("Failed to parse stored user", e);
+        // Clear corrupted data
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
       }
     }
     setLoading(false);
@@ -37,6 +42,7 @@ export const AuthProvider = ({ children }) => {
       // Always clear local state even if network fails
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      localStorage.removeItem('redirectAfterLogin');
       setUser(null);
     }
   }, []);

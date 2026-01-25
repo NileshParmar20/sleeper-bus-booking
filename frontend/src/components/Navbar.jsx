@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
-import { Bus, Clock, User, LogOut } from "lucide-react";
+import { Bus, Clock, User, LogOut, Settings as SettingsIcon } from "lucide-react";
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -68,6 +68,13 @@ export function Navbar() {
                   >
                     <Clock className="w-4 h-4" />
                     My Bookings
+                  </button>
+                  <button
+                    onClick={() => navigate("/settings")}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                  >
+                    <SettingsIcon className="w-4 h-4" />
+                    Settings
                   </button>
                   <div className="border-t border-gray-100"></div>
                   <button
