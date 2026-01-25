@@ -66,6 +66,7 @@ export const sendOTP = async (req, res) => {
   }
 };
 
+
 export const verifyOTP = async (req, res) => {
   const { identifier, otp } = req.body;
 
@@ -94,7 +95,16 @@ export const verifyOTP = async (req, res) => {
     }
 
     const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '1d' });
-    res.status(200).json({ token, user });
+    
+    res.status(200).json({ 
+      token, 
+      user: {
+        id: user.id,
+        email: user.email || null,
+        phone: user.phone || null,
+        name: user.name || (isEmail ? user.email.split('@')[0] : user.phone)
+      }
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

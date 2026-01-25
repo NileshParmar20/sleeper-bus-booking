@@ -12,16 +12,14 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     const token = localStorage.getItem('token');
-    
-    if (storedUser && token) {
+
+    if (storedUser && token && storedUser !== "undefined") { // Added check for "undefined"
       try {
         const parsedUser = JSON.parse(storedUser);
         setUser(parsedUser);
       } catch (e) {
         console.error("Failed to parse stored user", e);
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
-        toast.error("Session data corrupted. Please login again.");
+        localStorage.clear();
       }
     }
     setLoading(false);

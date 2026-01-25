@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import initDb from './src/config/initDb.js'; // The new automated script
 import authRoutes from './src/routes/authRoutes.js';
 import busRoutes from './src/routes/busRoutes.js';
+import bookingRoutes from './src/routes/bookingRoutes.js'
 
 dotenv.config();
 
@@ -22,6 +23,7 @@ app.use(express.json());
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/bus', busRoutes);
+app.use('/api/bookings', bookingRoutes);
 
 // Health Check
 app.get('/test-connection', (req, res) => {
