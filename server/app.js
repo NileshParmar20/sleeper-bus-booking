@@ -1,9 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import initDb from './config/initDb.js'; // The new automated script
-import authRoutes from './routes/authRoutes.js';
-import busRoutes from './routes/busRoutes.js';
+import initDb from './src/config/initDb.js'; // The new automated script
+import authRoutes from './src/routes/authRoutes.js';
+import busRoutes from './src/routes/busRoutes.js';
 
 dotenv.config();
 
