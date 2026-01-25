@@ -10,7 +10,13 @@ dotenv.config();
 const app = express();
 
 // Middleware
-app.use(cors());
+// In server/src/app.js
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173', // Fallback for local development 
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true
+}));
+
 app.use(express.json());
 
 // Routes

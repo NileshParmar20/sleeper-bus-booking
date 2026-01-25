@@ -11,15 +11,11 @@ export const getAIProbability = (features) => {
     // Build paths
     const projectRoot = path.resolve(__dirname, '../../..');
     const pythonScriptPath = path.join(projectRoot, 'ai-service', 'predict.py');
-    
+
     // Use venv Python if it exists, otherwise use system Python
     const venvPython = path.join(projectRoot, 'ai-service', 'venv', 'Scripts', 'python.exe');
-    const pythonCommand = venvPython;
-    
-    console.log('🤖 AI Prediction - Features:', features);
-    console.log('🐍 Python:', pythonCommand);
-    console.log('📄 Script:', pythonScriptPath);
-    
+    const pythonCommand = process.env.NODE_ENV === 'production' ? 'python3' : 'python';
+
     const pythonProcess = spawn(pythonCommand, [pythonScriptPath, ...features], {
       windowsHide: true
     });
