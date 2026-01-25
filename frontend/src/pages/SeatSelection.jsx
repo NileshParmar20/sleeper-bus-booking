@@ -1,33 +1,63 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, useParams } from "react-router-dom";
-import { Bus, ArrowLeft, Info, CheckCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { Button, Card, Badge, Tabs, TabsList, TabsTrigger } from "../components/ui";
+import { Button, Card, Tabs, TabsList, TabsTrigger } from "../components/ui";
+import axios from "../api/axios";
 
 export function SeatSelection() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { busId } = useParams();
+  const { busId: busIdParam } = useParams();
   
   const from = searchParams.get("from");
   const to = searchParams.get("to");
   const date = searchParams.get("date");
 
+  const [seats, setSeats] = useState([]); 
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [activeDeck, setActiveDeck] = useState("lower");
+  const [loading, setLoading] = useState(true);
 
-  // Mock seat layout based on your backend structure
-  const seatPrice = 1200;
+  useEffect(() => {
+    const fetchLayout = async () => {
+      try {
+        setLoading(true);
+        // Ensure busId is passed as a number or fallback to 1 as expected by seatController.js
+        const busId = busIdParam || 1;
+        
+        const response = await axios.get(`/bus/layout`, {
+          params: { date, busId }
+        });
+        
+        // Ensure we handle the array correctly from pool.query result
+        setSeats(Array.isArray(response.data) ? response.data : []);
+      } catch (error) {
+        console.error("Layout Fetch Error:", error);
+        toast.error("Failed to load bus layout");
+        setSeats([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const toggleSeat = (seatId) => {
-    if (selectedSeats.includes(seatId)) {
-      setSelectedSeats(selectedSeats.filter(s => s !== seatId));
+    if (date) fetchLayout();
+  }, [date, busIdParam]);
+
+  const toggleSeat = (seat) => {
+    if (!seat.isAvailable) {
+      toast.error("This seat is already booked");
+      return;
+    }
+
+    if (selectedSeats.find(s => s.id === seat.id)) {
+      setSelectedSeats(selectedSeats.filter(s => s.id !== seat.id));
     } else {
       if (selectedSeats.length >= 6) {
         toast.error("You can select up to 6 seats");
         return;
       }
-      setSelectedSeats([...selectedSeats, seatId]);
+      setSelectedSeats([...selectedSeats, seat]);
     }
   };
 
@@ -37,96 +67,145 @@ export function SeatSelection() {
       return;
     }
     navigate("/summary", { 
-      state: { seats: selectedSeats, total: selectedSeats.length * seatPrice, from, to, date } 
+      state: { 
+        seats: selectedSeats, 
+        busId: busIdParam || 1,
+        from, 
+        to, 
+        date 
+      } 
     });
   };
 
+  // MAPPING FIX: Use 'seat_type' to filter lower/upper decks
+  const filteredSeats = seats.filter(s => s.seat_type?.toLowerCase() === activeDeck);
+
+  const totalAmount = selectedSeats.reduce((sum, s) => sum + parseFloat(s.base_price), 0);
+
+  if (loading) return <div className="p-10 text-center text-gray-500">Loading seat map...</div>;
+
   return (
-    <div className="min-h-screen bg-[#F7F9FC] pb-32">
-      {/* Header Info */}
-      <div className="bg-red-600 text-white p-6 shadow-md">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 font-bold">
-            <ArrowLeft className="w-5 h-5" /> Back
-          </button>
-          <div className="text-center">
-            <h2 className="text-xl font-bold">{from} to {to}</h2>
-            <p className="text-sm text-red-100">{date}</p>
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white border-b">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={() => navigate(-1)} 
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5 text-gray-700" />
+            </button>
+            <div>
+              <h1 className="text-lg font-semibold text-gray-900">Select Seats</h1>
+              <p className="text-sm text-gray-500">{from} to {to} • {date}</p>
+            </div>
           </div>
-          <div className="w-10"></div> {/* Spacer */}
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Seat Map Section */}
-        <Card className="lg:col-span-2 p-6 border-none shadow-sm bg-white">
-          <div className="flex justify-between items-center mb-8">
-            <Tabs defaultValue="lower" onValueChange={setActiveDeck} className="w-full max-w-[400px]">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="lower">Lower Deck</TabsTrigger>
-                <TabsTrigger value="upper">Upper Deck</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-
-          {/* Bus Layout Container */}
-          <div className="border-4 border-gray-100 rounded-3xl p-8 max-w-[300px] mx-auto relative">
-            <div className="absolute top-4 right-4 text-gray-300">
-              <Bus className="w-8 h-8 rotate-90" />
-            </div>
-            
-            {/* Grid for Seats (Example 2x5 layout) */}
-            <div className="grid grid-cols-2 gap-6 mt-12">
-              {[...Array(10)].map((_, i) => {
-                const seatId = `${activeDeck === 'lower' ? 'L' : 'U'}${i + 1}`;
-                const isSelected = selectedSeats.includes(seatId);
-                return (
-                  <button
-                    key={seatId}
-                    onClick={() => toggleSeat(seatId)}
-                    className={`h-20 w-full rounded-md border-2 transition-all flex items-center justify-center font-bold text-sm
-                      ${isSelected 
-                        ? "bg-red-600 border-red-600 text-white shadow-lg" 
-                        : "bg-white border-gray-200 text-gray-400 hover:border-red-400"}`}
-                  >
-                    {seatId}
-                  </button>
-                );
-              })}
+      <div className="max-w-3xl mx-auto px-4 py-8">
+        <Card className="bg-white shadow-sm border border-gray-200 p-8">
+          <div className="mb-8">
+            <div className="flex gap-2">
+              <button
+                onClick={() => setActiveDeck("lower")}
+                className={`flex-1 py-3 px-6 rounded-lg font-medium text-sm transition-all ${
+                  activeDeck === "lower"
+                    ? "bg-white text-gray-900 shadow-sm border border-gray-300"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                Lower Deck
+              </button>
+              <button
+                onClick={() => setActiveDeck("upper")}
+                className={`flex-1 py-3 px-6 rounded-lg font-medium text-sm transition-all ${
+                  activeDeck === "upper"
+                    ? "bg-white text-gray-900 shadow-sm border border-gray-300"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}
+              >
+                Upper Deck
+              </button>
             </div>
           </div>
 
-          {/* Legend */}
-          <div className="mt-12 flex justify-center gap-8 text-xs font-bold text-gray-400 uppercase tracking-widest">
-            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-white border-2 border-gray-200 rounded"></div> Available</div>
-            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-red-600 rounded shadow-sm"></div> Selected</div>
-            <div className="flex items-center gap-2"><div className="w-4 h-4 bg-gray-200 rounded"></div> Occupied</div>
+          <div className="bg-gray-50 rounded-2xl p-8">
+            <div className="flex justify-center mb-8">
+              <div className="bg-gray-800 text-white px-6 py-2 rounded-lg text-sm font-medium">
+                Driver
+              </div>
+            </div>
+
+            <div className="max-w-xs mx-auto">
+              {filteredSeats.length === 0 ? (
+                <div className="text-center py-10 text-gray-400">
+                  No seats available for the {activeDeck} deck.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-x-12 gap-y-4">
+                  {filteredSeats.map((seat) => {
+                    const isSelected = selectedSeats.find(s => s.id === seat.id);
+                    const isBooked = !seat.isAvailable;
+                    
+                    return (
+                      <button
+                        key={seat.id}
+                        onClick={() => toggleSeat(seat)}
+                        disabled={isBooked}
+                        className={`h-12 w-full rounded-lg font-medium text-sm transition-all ${
+                          isBooked
+                            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                            : isSelected
+                            ? "bg-red-600 text-white shadow-md hover:bg-red-700"
+                            : "bg-white text-gray-700 border border-gray-300 hover:border-gray-400 hover:shadow-sm"
+                        }`}
+                      >
+                        {seat.seat_number}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
+
+          <div className="mt-8 flex justify-center gap-8">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-white border-2 border-gray-300 rounded"></div>
+              <span className="text-sm text-gray-600">Available</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-red-600 rounded"></div>
+              <span className="text-sm text-gray-600">Selected</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-gray-300 rounded"></div>
+              <span className="text-sm text-gray-600">Booked</span>
+            </div>
+          </div>
+
+          {selectedSeats.length > 0 && (
+            <div className="mt-8 pt-6 border-t">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm text-gray-600">
+                    {selectedSeats.length} seat{selectedSeats.length > 1 ? 's' : ''} selected
+                  </p>
+                  <p className="text-lg font-semibold text-gray-900">
+                    ₹{totalAmount.toFixed(2)}
+                  </p>
+                </div>
+                <button 
+                  className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-medium transition-colors"
+                  onClick={handleProceed}
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          )}
         </Card>
-
-        {/* Price Summary Card */}
-        <div className="space-y-6">
-          <Card className="p-6 border-none shadow-sm bg-white">
-            <h3 className="font-bold text-lg mb-4 text-gray-900">Fare Details</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between text-gray-500">
-                <span>Base Fare</span>
-                <span className="font-bold text-gray-900">₹{seatPrice} x {selectedSeats.length}</span>
-              </div>
-              <div className="border-t pt-3 flex justify-between text-xl font-extrabold text-red-600">
-                <span>Total Amount</span>
-                <span>₹{selectedSeats.length * seatPrice}</span>
-              </div>
-            </div>
-            <Button 
-              className="w-full mt-8 bg-red-600 hover:bg-red-700 text-white h-14 font-bold text-lg rounded-xl"
-              onClick={handleProceed}
-            >
-              Confirm Selection
-            </Button>
-          </Card>
-        </div>
       </div>
     </div>
   );
