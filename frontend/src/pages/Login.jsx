@@ -29,6 +29,7 @@ export const Login = () => {
       const formattedId = formatIdentifier(identifier);
       // Backend call to authController.sendOTP
       await api.post('/auth/send-otp', { identifier: formattedId });
+      toast.success(res.data.message || "OTP sent successfully!");
       // Store for next step
       localStorage.setItem('temp_identifier', formattedId);
       setStep(2);
