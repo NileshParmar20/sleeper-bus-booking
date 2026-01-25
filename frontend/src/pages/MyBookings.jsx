@@ -228,7 +228,7 @@ export function MyBookings() {
                       e.stopPropagation();
                       handleDownloadTicket(booking);
                     }}
-                    className="flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 py-3 rounded-lg font-medium"
+                    className="flex items-center justify-center gap-2 bg-white border border-gray-300 text-black hover:bg-gray-50 py-3 rounded-lg font-medium"
                     disabled={booking.status === "cancelled"}
                   >
                     <Download className="w-4 h-4" />

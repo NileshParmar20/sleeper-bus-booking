@@ -9,7 +9,6 @@ import { BookingSummary } from "./pages/BookingSummary";
 import { MyBookings } from "./pages/MyBookings";
 import { Profile } from "./pages/Profile";
 import { Settings } from "./pages/Settings";
-import { Toaster } from "sonner";
 import { useContext } from "react";
 
 function ProtectedRoute() {
@@ -84,7 +83,6 @@ function App() {
     <AuthProvider>
       <Router>
         <AppRoutes />
-        <Toaster position="top-center" richColors closeButton duration={3000} />
       </Router>
     </AuthProvider>
   );
