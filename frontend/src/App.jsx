@@ -57,21 +57,25 @@ function AppRoutes() {
     <>
       {user && <Navbar />}
       <Routes>
-        {/* Public Routes */}
+        {/* Public Access */}
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/verify-otp" element={<PublicRoute><VerifyOTP /></PublicRoute>} />
         
-        {/* Protected Routes */}
-        <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        <Route path="/booking/:busId" element={<ProtectedRoute><SeatSelection /></ProtectedRoute>} />
-        <Route path="/summary" element={<ProtectedRoute><BookingSummary /></ProtectedRoute>} />
-        <Route path="/bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
-        <Route path="/my-bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        {/* Protected Access */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/booking/:busId" element={<SeatSelection />} />
+          <Route path="/summary" element={<BookingSummary />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
         
-        {/* Default Route */}
+        {/* Redirects */}
+        <Route path="/bookings" element={<Navigate to="/my-bookings" replace />} />
         <Route path="/" element={<Navigate to={user ? "/home" : "/login"} replace />} />
+        {/* Catch-all 404 redirect */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   );
