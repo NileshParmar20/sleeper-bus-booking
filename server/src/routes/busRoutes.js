@@ -7,11 +7,9 @@ import { authenticateToken } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Public routes
 router.get('/layout', getBusLayout);
 router.get('/meals', getAllMeals);
 
-// Protected routes
 router.post('/predict', authenticateToken, getPrediction);
 router.post('/book', authenticateToken, bookTicket);
 router.get('/my-bookings', authenticateToken, getMyBookings);

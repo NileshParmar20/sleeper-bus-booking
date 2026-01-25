@@ -25,7 +25,6 @@ const handleVerify = async (e) => {
   e.preventDefault();
   setIsLoading(true);
   try {
-    // Call the backend API to verify OTP
     const response = await fetch('http://localhost:5000/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

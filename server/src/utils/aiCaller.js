@@ -8,11 +8,9 @@ const __dirname = dirname(__filename);
 
 export const getAIProbability = (features) => {
   return new Promise((resolve, reject) => {
-    // Build paths
     const projectRoot = path.resolve(__dirname, '../../..');
     const pythonScriptPath = path.join(projectRoot, 'ai-service', 'predict.py');
 
-    // Use venv Python if it exists, otherwise use system Python
     const venvPython = path.join(projectRoot, 'ai-service', 'venv', 'Scripts', 'python.exe');
     const pythonCommand = process.env.NODE_ENV === 'production' ? 'python3' : 'python';
 

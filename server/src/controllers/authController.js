@@ -1,7 +1,7 @@
 import pool from '../config/db.js';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
-import twilio from 'twilio'; // 1. Import Twilio
+import twilio from 'twilio';
 
 // --- Twilio Setup ---
 const twilioClient = twilio(

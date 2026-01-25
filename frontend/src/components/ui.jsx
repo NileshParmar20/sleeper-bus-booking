@@ -8,12 +8,8 @@ export function cn(...inputs) {
   return inputs.filter(Boolean).join(" ");
 }
 
-// ============================================
-// 1. BUTTON (Matches Figma: 44px height, 10px radius)
-// ============================================
 export const Button = React.forwardRef(({ className, variant = "default", ...props }, ref) => {
   const variants = {
-    // Primary Indigo matching Figma
     default: "bg-primary text-primary-foreground shadow-sm hover:opacity-90",
     destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
     outline: "border border-input bg-background hover:bg-muted hover:text-accent-foreground",
@@ -34,9 +30,6 @@ export const Button = React.forwardRef(({ className, variant = "default", ...pro
   );
 });
 
-// ============================================
-// 2. CARD (Matches Figma: White surface, 10px radius)
-// ============================================
 export const Card = ({ className, ...props }) => (
   <div className={cn("rounded-lg border bg-card text-card-foreground shadow-sm", className)} {...props} />
 );
@@ -53,9 +46,6 @@ export const CardContent = ({ className, ...props }) => (
   <div className={cn("p-6 pt-0", className)} {...props} />
 );
 
-// ============================================
-// 3. INPUT & LABEL (Matches Figma: 44px height)
-// ============================================
 export const Input = React.forwardRef(({ className, type, ...props }, ref) => (
   <input
     type={type}
@@ -72,9 +62,6 @@ export const Label = ({ className, ...props }) => (
   <label className={cn("text-sm font-semibold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", className)} {...props} />
 );
 
-// ============================================
-// 4. BADGE (Used in Seat Selection/Booking)
-// ============================================
 export const Badge = ({ className, variant = "default", ...props }) => {
   const variants = {
     default: "bg-primary text-primary-foreground",
@@ -86,9 +73,6 @@ export const Badge = ({ className, variant = "default", ...props }) => {
   );
 };
 
-// ============================================
-// 5. TABS (Used for Lower/Upper Deck Selection)
-// ============================================
 export const Tabs = ({ children, defaultValue, onValueChange, className }) => {
   const [value, setValue] = React.useState(defaultValue);
   const handleValueChange = (val) => {
@@ -131,9 +115,6 @@ export const TabsTrigger = ({ value, activeValue, onValueChange, children, class
   </button>
 );
 
-// ============================================
-// 6. DROPDOWN MENU (For Profile Navbar)
-// ============================================
 export const DropdownMenu = ({ children }) => {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef(null);

@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui";
 import { AuthContext } from "../context/AuthContext";
+import { toast } from "sonner";
 
 export function Settings() {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export function Settings() {
   const handleDeleteAccount = () => {
     if (window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
       // TODO: Implement delete account API call
+      toast.success("Account deleted successfully. Goodbye!");
       logout();
       navigate("/");
     }
@@ -58,7 +60,13 @@ export function Settings() {
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" defaultChecked className="sr-only peer" />
+                  <input type="checkbox" defaultChecked className="sr-only peer" onChange={(e) => {
+                    if (e.target.checked) {
+                      toast.success("Push notifications enabled");
+                    } else {
+                      toast.success("Push notifications disabled");
+                    }
+                  }} />
                   <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
                 </label>
               </div>

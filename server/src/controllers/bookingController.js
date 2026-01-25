@@ -11,7 +11,6 @@ export const bookTicket = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // 1. Get Distances for Dynamic Pricing
     const [stations] = await connection.query(
       'SELECT id, distance_from_start FROM stations WHERE id IN (?, ?)',
       [boardingId, droppingId]
@@ -30,14 +29,12 @@ export const bookTicket = async (req, res) => {
     let totalAmount = 0;
     const processedPassengers = [];
 
-    // 2. Validate Seats & Calculate Dynamic Fare
     for (let p of passengers) {
       const [seatRows] = await connection.query('SELECT base_price FROM seats WHERE id = ?', [p.seatId]);
       const [mealRows] = await connection.query('SELECT price FROM meals WHERE id = ?', [p.mealId]);
       
       let individualFare = distance * ratePerKm;
 
-      // Age-based Discount Logic (50% off for kids under 12)
       if (p.age < 12) {
         individualFare *= 0.5; 
       }
@@ -55,7 +52,6 @@ export const bookTicket = async (req, res) => {
     const dow = jDate.getDay();
     const isWeekend = (dow === 0 || dow === 6) ? 1 : 0;
 
-    // Calculate real-time availability count
     const [[{ availCount }]] = await connection.query(
       `SELECT COUNT(*) as availCount FROM seats 
        WHERE bus_id = ? AND id NOT IN (
@@ -67,11 +63,9 @@ export const bookTicket = async (req, res) => {
     );
     const ratio = availCount / 40;
 
-    // The 7 features required by predict.py
     const aiFeatures = [daysBefore, boardingId, droppingId, availCount, dow, isWeekend, ratio];
     const predictionProb = await getAIProbability(aiFeatures);
 
-    // 4. Insert into Bookings Table
     const [bookingResult] = await connection.query(
       `INSERT INTO bookings (pnr, user_id, bus_id, journey_date, boarding_station_id, dropping_station_id, total_amount, confirmation_prob) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

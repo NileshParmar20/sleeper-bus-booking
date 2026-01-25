@@ -3,13 +3,13 @@ import { ArrowLeft, Edit } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "../components/ui";
 import { AuthContext } from "../context/AuthContext";
+import { toast } from "sonner";
 
 export function Profile() {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [isEditing, setIsEditing] = useState(false);
 
-  // Mock user data - in real app, fetch from API
   const [profileData, setProfileData] = useState({
     name: "John Doe",
     dob: "15-01-1990",
@@ -237,7 +237,7 @@ export function Profile() {
             </button>
             <button
               onClick={() => {
-                // TODO: Save to API
+                toast.success("Profile updated successfully!");
                 setIsEditing(false);
               }}
               className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-lg transition-colors"

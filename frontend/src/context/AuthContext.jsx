@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
+import { toast } from 'sonner';
 
 export const AuthContext = createContext();
 
@@ -18,9 +19,9 @@ export const AuthProvider = ({ children }) => {
         setUser(parsedUser);
       } catch (e) {
         console.error("Failed to parse stored user", e);
-        // Clear corrupted data
         localStorage.removeItem('user');
         localStorage.removeItem('token');
+        toast.error("Session data corrupted. Please login again.");
       }
     }
     setLoading(false);
@@ -34,12 +35,12 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async () => {
     try {
-      // Notifying backend for token blacklisting
       await api.post('/auth/logout');
+      toast.success("Logged out successfully");
     } catch (err) {
       console.error("Logout error", err);
+      toast.error("Logout failed, but you've been logged out locally.");
     } finally {
-      // Always clear local state even if network fails
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       localStorage.removeItem('redirectAfterLogin');

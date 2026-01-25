@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Filter, Loader2, Bus, Wifi, Plug, Droplet } from "lucide-react";
 import api from "../api/axios";
 import { Card, Button, Badge } from "../components/ui";
+import { toast } from "sonner";
 
 export function Buses() {
   const [searchParams] = useSearchParams();
@@ -14,8 +15,6 @@ export function Buses() {
   const to = searchParams.get("to");
   const date = searchParams.get("date");
 
- // src/pages/Buses.jsx
-// src/pages/Buses.jsx
 useEffect(() => {
   const fetchBuses = async () => {
     try {
@@ -23,16 +22,15 @@ useEffect(() => {
     
     
       
-      // If the new optimized controller is used:
       if (res.data.bus) {
         setBuses([res.data.bus]); 
       } else {
-        // Fallback for old array structure: only take the first seat's bus info
         const data = Array.isArray(res.data) ? res.data : [res.data];
         setBuses([data[0]]); 
       }
     } catch (err) {
       console.error(err);
+      toast.error("Failed to load buses. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -14,7 +14,6 @@ export function Home() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   
-  // Set minimum date to today
   const today = format(new Date(), 'yyyy-MM-dd');
   const [date, setDate] = useState(today);
 
@@ -28,7 +27,6 @@ export function Home() {
       return;
     }
     
-    // Validate date is not in the past
     const selectedDate = new Date(date);
     const todayDate = new Date(today);
     if (selectedDate < todayDate) {
