@@ -125,96 +125,26 @@ Additional endpoints include station list, OTP authentication, and prediction AP
 ## 📁 Repository Structure
 
 sleeper-bus-booking-main/
-│
-├── .gitignore
-│
-├── ai-service/
-│   ├── train_model.py          # Train mock ML model
-│   ├── evaluate_model.py       # Evaluate model performance
-│   ├── predict.py              # Prediction script (probability %)
-│   └── requirements.txt        # Python dependencies
-│
-├── frontend/
-│   ├── .gitignore
-│   ├── README.md
-│   ├── index.html
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── vite.config.js
-│   ├── eslint.config.js
-│   ├── vercel.json
-│   │
-│   ├── public/
-│   │   └── vite.svg
-│   │
-│   └── src/
-│       ├── App.jsx
-│       ├── main.jsx
-│       ├── index.css
-│       │
-│       ├── api/
-│       │   └── axios.js        # API client
-│       │
-│       ├── assets/
-│       │   └── react.svg
-│       │
-│       ├── components/
-│       │   ├── Navbar.jsx
-│       │   └── ui.jsx
-│       │
-│       ├── context/
-│       │   └── AuthContext.jsx
-│       │
-│       ├── pages/
-│       │   ├── Home.jsx
-│       │   ├── Buses.jsx
-│       │   ├── SeatSelection.jsx
-│       │   ├── BookingSummary.jsx
-│       │   ├── MyBookings.jsx
-│       │   ├── Profile.jsx
-│       │   ├── Settings.jsx
-│       │   ├── Login.jsx
-│       │   └── VerifyOTP.jsx
-│       │
-│       └── utils/
-│           └── cn.js
-│
-├── server/
-│   ├── app.js                  # Express app entry
-│   ├── package.json
-│   ├── package-lock.json
-│   │
-│   └── src/
-│       ├── config/
-│       │   ├── db.js
-│       │   └── initDb.js
-│       │
-│       ├── controllers/
-│       │   ├── authController.js
-│       │   ├── bookingController.js
-│       │   ├── seatController.js
-│       │   ├── mealController.js
-│       │   └── predictionController.js
-│       │
-│       ├── middleware/
-│       │   └── authMiddleware.js
-│       │
-│       ├── models/
-│       │   └── schema.js
-│       │
-│       ├── routes/
-│       │   ├── authRoutes.js
-│       │   ├── bookingRoutes.js
-│       │   └── busRoutes.js
-│       │
-│       └── utils/
-│           └── aiCaller.js      # Calls AI prediction service
-│
-├── README.md
-├── PREDICTION_APPROACH.md
-├── PROJECT_SUMMARY.md
-└── SETUP_GUIDE.md
-
+├── ai-service/                # Python-based ML Microservice
+│   ├── train_model.py         # Model training script
+│   ├── predict.py             # Flask/FastAPI probability server
+│   ├── evaluate_model.py      # Accuracy & performance metrics
+│   └── requirements.txt       # Python dependencies
+├── frontend/                  # React + Vite Web Application
+│   ├── src/
+│   │   ├── api/axios.js       # Central API configuration
+│   │   ├── pages/             # Booking flow views
+│   │   └── context/           # Auth & State management
+│   └── vite.config.js         # Build configuration
+├── server/                    # Node.js + Express Backend
+│   ├── src/
+│   │   ├── config/initDb.js   # Automated DB & Seed setup
+│   │   ├── controllers/       # Business logic
+│   │   ├── models/schema.js   # MySQL Table definitions
+│   │   └── routes/            # API Endpoints
+│   └── app.js                 # Entry point
+├── PREDICTION_APPROACH.md      # Detailed ML documentation
+└── README.md                  # Main Project Documentation
 
 
 ---
