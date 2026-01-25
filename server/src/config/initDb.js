@@ -12,14 +12,12 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const initDb = async () => {
 
   const connection = await mysql.createConnection({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 14426,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  ssl: {
-    rejectUnauthorized: false // Required for Aiven
-  }
-});
+    host: process.env.DB_HOST,
+    // ADD THE TWO LINES BELOW
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+  });
   
 
   try {
