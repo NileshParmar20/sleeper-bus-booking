@@ -106,6 +106,26 @@ export const bookTicket = async (req, res) => {
   }
 };
 
+// server/src/controllers/bookingController.js
+export const getMyBookings = async (req, res) => {
+  const userId = req.user.id;
+  try {
+    const [bookings] = await pool.query(
+      `SELECT b.*, bu.bus_number, bu.departure_time, bu.arrival_time,
+       s1.name as boarding_name, s2.name as dropping_name
+       FROM bookings b
+       JOIN buses bu ON b.bus_id = bu.id
+       JOIN stations s1 ON b.boarding_station_id = s1.id
+       JOIN stations s2 ON b.dropping_station_id = s2.id
+       WHERE b.user_id = ? ORDER BY b.created_at DESC`,
+      [userId]
+    );
+    res.json(bookings);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 export const cancelBooking = async (req, res) => {
   const { pnr } = req.params;
   const userId = req.user.id; 
