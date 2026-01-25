@@ -120,6 +120,24 @@ export const getMyBookings = async (req, res) => {
   }
 };
 
+
+export const confirmBooking = async (req, res) => {
+  const { pnr } = req.body;
+  try {
+    const [result] = await pool.query(
+      'UPDATE bookings SET status = "confirmed" WHERE pnr = ? AND user_id = ?',
+      [pnr, req.user.id]
+    );
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Booking not found or unauthorized" });
+    }
+    
+    res.json({ message: "Booking confirmed successfully" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
 export const cancelBooking = async (req, res) => {
   const { pnr } = req.params;
   const userId = req.user.id; 
