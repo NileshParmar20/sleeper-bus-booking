@@ -123,7 +123,7 @@ Additional endpoints include station list, OTP authentication, and prediction AP
 ---
 
 ## 📁 Repository Structure
-
+```
 sleeper-bus-booking-main/
 ├── ai-service/                # Python-based ML Microservice
 │   ├── train_model.py         # Model training script
@@ -146,7 +146,7 @@ sleeper-bus-booking-main/
 ├── PREDICTION_APPROACH.md      # Detailed ML documentation
 └── README.md                  # Main Project Documentation
 
-
+```
 ---
 
 ## 📌 Submission Notes
